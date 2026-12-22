@@ -2,10 +2,12 @@ import path from 'path';
 import * as grpc from '@grpc/grpc-js';
 import * as protoLoader from '@grpc/proto-loader';
 import { env } from './config/env';
+import { instrument } from './observability/grpc';
 import RegisterController from './controllers/registerController';
 import LoginController from './controllers/loginController';
 import AdminController from './controllers/adminController';
 import UserController from './controllers/userController';
+import { logger } from './observability/logger';
 
 const loginController = new LoginController();
 const registerController = new RegisterController();
@@ -29,13 +31,13 @@ const packageDef = protoLoader.loadSync(PROTO_PATH, {
 const grpcObject = grpc.loadPackageDefinition(packageDef) as any;
 const serviceDef = grpcObject.user?.User?.service;
 if (!serviceDef) {
-  console.error('Failed to load the User service from user.proto');
+  logger.error('Failed to load the User service from user.proto');
   process.exit(1);
 }
 
 const server = new grpc.Server();
 
-server.addService(serviceDef, {
+server.addService(serviceDef, instrument({
   SignupOtp: registerController.signupOtp,
   ResendOtp: registerController.resendOtp,
   RegisterUser: registerController.registerUser,
@@ -58,7 +60,7 @@ server.addService(serviceDef, {
   UserVerification: userController.userVerification,
 
   GetUsersByRides: userController.getUsersByRides,
-});
+}));
 
 async function start(): Promise<void> {
   await connectDB();
@@ -69,11 +71,11 @@ async function start(): Promise<void> {
       err ? reject(err) : resolve(),
     );
   });
-  console.log(`User-Service gRPC server listening on ${address}`);
+  logger.info(`User-Service gRPC server listening on ${address}`);
 }
 
 async function shutdown(signal: string): Promise<void> {
-  console.log(`${signal} received, shutting down User-Service`);
+  logger.info(`${signal} received, shutting down User-Service`);
   setTimeout(() => process.exit(1), 10_000).unref();
   try {
     await new Promise<void>((resolve) => server.tryShutdown(() => resolve()));
@@ -81,7 +83,7 @@ async function shutdown(signal: string): Promise<void> {
     await disconnectRedis();
     process.exit(0);
   } catch (err) {
-    console.error('Error during shutdown:', err);
+    logger.error('Error during shutdown:', err);
     process.exit(1);
   }
 }
@@ -90,6 +92,6 @@ process.on('SIGTERM', () => void shutdown('SIGTERM'));
 process.on('SIGINT', () => void shutdown('SIGINT'));
 
 start().catch((err) => {
-  console.error('Failed to start User-Service:', err);
+  logger.error('Failed to start User-Service:', err);
   process.exit(1);
 });

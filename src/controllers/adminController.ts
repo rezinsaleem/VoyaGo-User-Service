@@ -2,6 +2,7 @@ import { ObjectId } from 'mongodb';
 import { issueAdminToken } from '../middleware/auth';
 import { env } from '../config/env';
 import { safeEqual } from '../utilities/safeEqual';
+import { logger } from '../observability/logger';
 
 export default class AdminController {
   adminLogin = async (
@@ -23,7 +24,7 @@ export default class AdminController {
         callback(null, { message: 'Invalid Credentials' });
       }
     } catch (error) {
-      console.error('Admin login failed:', (error as Error).message);
+      logger.error('Admin login failed:', (error as Error).message);
       callback(null, { message: 'Something went wrong' });
     }
   };

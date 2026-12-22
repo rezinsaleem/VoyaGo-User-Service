@@ -1,6 +1,7 @@
 import { OtpPurpose, storeOtp } from '../services/redisClient';
 import generateOTP from '../services/generateOTP';
 import { sendMail } from '../services/sendMail';
+import { logger } from '../observability/logger';
 
 interface SendOtpParams {
   email: string;
@@ -27,7 +28,7 @@ export const sendOtp = async ({ email, name, purpose }: SendOtpParams): Promise<
     await sendMail(email, subject, text);
     return 'success';
   } catch (error) {
-    console.error('Error sending OTP:', (error as Error).message);
+    logger.error('Error sending OTP:', (error as Error).message);
     return 'Failed to send OTP.';
   }
 };

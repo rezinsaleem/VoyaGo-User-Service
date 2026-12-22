@@ -1,4 +1,5 @@
 import LoginUseCase from '../useCases/loginUseCase'
+import { logger } from '../observability/logger';
 
 
 
@@ -15,7 +16,7 @@ export default class LoginController {
       const response = await loginUseCase.loginUser(email, password);
       callback(null, response);
     } catch (error) {
-      console.error('Login failed:', error);
+      logger.error('Login failed:', error);
       callback(null, { error: (error as Error).message });
     }
   };
@@ -29,7 +30,7 @@ export default class LoginController {
       const response = await loginUseCase.googleLoginUser(credential);
       callback(null, response);
     } catch (error) {
-      console.error('Login failed:', error);
+      logger.error('Login failed:', error);
       callback(null, { error: (error as Error).message });
     }
   };
@@ -43,7 +44,7 @@ export default class LoginController {
       const response = await loginUseCase.forgotPassOtp(email);
       callback(null, response);
     } catch (error) {
-      console.error('Otp sending failed:', error);
+      logger.error('Otp sending failed:', error);
       callback(null, { error: (error as Error).message });
     }
   };
@@ -57,7 +58,7 @@ export default class LoginController {
       const response = await loginUseCase.otpVerify(email, otp);
       callback(null, response);
     } catch (error) {
-      console.error('Otp sending failed:', error);
+      logger.error('Otp sending failed:', error);
       callback(null, { error: (error as Error).message });
     }
   };
@@ -77,7 +78,7 @@ export default class LoginController {
       const response = await loginUseCase.updatePassword(email, password, resetToken);
       callback(null, response);
     } catch (error) {
-      console.error('Error fetching services:', error);
+      logger.error('Error fetching services:', error);
       callback(null, { error: (error as Error).message });
     }
   };

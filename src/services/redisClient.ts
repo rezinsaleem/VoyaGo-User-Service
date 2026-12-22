@@ -2,19 +2,20 @@ import { randomBytes } from 'crypto';
 import { createClient } from 'redis';
 import { env } from '../config/env';
 import { safeEqual, sha256 } from '../utilities/safeEqual';
+import { logger } from '../observability/logger';
 
 const client = createClient({
   url: env.REDIS_URL,
 });
 
 client.on('error', (err: unknown) => {
-  console.error('Redis Client Error', err);
+  logger.error('Redis Client Error', err);
 });
 
 /** Called once at startup; rejects (so startup fails fast) if Redis is unreachable. */
 export const connectRedis = async (): Promise<void> => {
   await client.connect();
-  console.log('Connected to Redis');
+  logger.info('Connected to Redis');
 };
 
 export const disconnectRedis = async (): Promise<void> => {

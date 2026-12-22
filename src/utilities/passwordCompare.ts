@@ -1,4 +1,5 @@
 import bcryptjs from 'bcryptjs';
+import { logger } from '../observability/logger';
 
 export const comparePassword = async (
   plainPassword: string,
@@ -8,7 +9,7 @@ export const comparePassword = async (
     const isMatch = await bcryptjs.compare(plainPassword, hashedPassword);
     return isMatch;
   } catch (error) {
-    console.error('Error comparing passwords:', error);
+    logger.error('Error comparing passwords:', error);
     throw error;
   }
 };

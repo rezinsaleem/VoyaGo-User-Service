@@ -1,6 +1,7 @@
 
 import UserUseCase from "../useCases/userUseCase";
 import { UpdateUserRequest } from "../utilities/interface";
+import { logger } from '../observability/logger';
 
 
 const userUseCase = new UserUseCase()
@@ -14,7 +15,6 @@ export default class UserController {
     },
     callback: (error: any, response: any) => void
   ) => {
-    console.log(call.request);
     const { id, name, phoneNumber, userImage } = call.request;
     const updates: Partial<UpdateUserRequest> = {};
     if (name) {
@@ -30,7 +30,7 @@ export default class UserController {
       const response = await userUseCase.updateUser(id, updates);
       callback(null, response);
     } catch (error) {
-      console.error('Update user failed:', error);
+      logger.error('Update user failed:', error);
       callback(null, { error: (error as Error).message });
     }
   };
@@ -50,7 +50,7 @@ export default class UserController {
       const response = await userUseCase.changePassword(id, currentPassword, newPassword);
       callback(null, response);
     } catch (error) {
-      console.error('Error fetching services:', error);
+      logger.error('Error fetching services:', error);
       callback(null, { error: (error as Error).message });
     }
   };
@@ -63,7 +63,7 @@ export default class UserController {
       const users = await userUseCase.getUsers();
       callback(null, users);
     } catch (error) {
-      console.error('Error fetching services:', error);
+      logger.error('Error fetching services:', error);
       callback(null, { error: (error as Error).message });
     }
   };
@@ -82,7 +82,7 @@ export default class UserController {
       const response = await userUseCase.blockUser(id, accountStatus);
       callback(null, response);
     } catch (error) {
-      console.error('Error fetching services:', error);
+      logger.error('Error fetching services:', error);
       callback(null, { error: (error as Error).message });
     }
   };
@@ -100,7 +100,7 @@ export default class UserController {
       const response = await userUseCase.isBlocked(id);
       callback(null, response);
     } catch (error) {
-      console.error('Error fetching user:', error);
+      logger.error('Error fetching user:', error);
       callback(null, { error: (error as Error).message });
     }
   };
@@ -124,7 +124,7 @@ export default class UserController {
       const response = await userUseCase.verifyUser(id, updates);
       callback(null, response);
     } catch (error) {
-      console.error('Update user failed:', error);
+      logger.error('Update user failed:', error);
       callback(null, { error: (error as Error).message });
     }
   };
@@ -142,7 +142,7 @@ export default class UserController {
       const user = await userUseCase.getUser(id);
       callback(null, user);
     } catch (error) {
-      console.error('Error fetching User:', error);
+      logger.error('Error fetching User:', error);
       callback(null, { error: (error as Error).message });
     }
   };
@@ -162,7 +162,7 @@ export default class UserController {
       const response = await userUseCase.userVerification(id, action, reason?reason:'');
       callback(null, response);
     } catch (error) {
-      console.error('Error fetching services:', error);
+      logger.error('Error fetching services:', error);
       callback(null, { error: (error as Error).message });
     }
   };
@@ -178,10 +178,9 @@ export default class UserController {
     try {
       const riderIds = call.request.riderIds;
       const users = await userUseCase.getUsersByRides(riderIds);
-      console.log("laast", users)
       callback(null, users);
     } catch (error) {
-      console.error('Error fetching services:', error);
+      logger.error('Error fetching services:', error);
       callback(null, { error: (error as Error).message });
     }
   };

@@ -5,6 +5,7 @@ import { checkOtp, otpCheckMessage } from '../services/redisClient';
 import { UserInterface } from '../utilities/interface';
 import { sendOtp } from '../utilities/sendOtp';
 import { validateEmail, validatePassword } from '../utilities/validation';
+import { logger } from '../observability/logger';
 
 const userRepository = new UserRepository();
 
@@ -59,7 +60,7 @@ export default class RegisterUseCase {
       });
 
       if (response.message !== 'UserCreated') {
-        console.error('Error saving user:', response.message);
+        logger.error('Error saving user:', response.message);
         return { message: 'UserNotCreated' };
       }
 
@@ -77,7 +78,7 @@ export default class RegisterUseCase {
         isVerified: newUser.isVerified,
       };
     } catch (error) {
-      console.error('Error in registerUser:', (error as Error).message);
+      logger.error('Error in registerUser:', (error as Error).message);
       return { message: (error as Error).message };
     }
   };

@@ -4,6 +4,7 @@ import { sendMail } from '../services/sendMail';
 import { UpdateUserRequest, UserInterface, VerifyUserRequest } from '../utilities/interface';
 import { comparePassword } from '../utilities/passwordCompare';
 import { validatePassword } from '../utilities/validation';
+import { logger } from '../observability/logger';
 
 const userRepository = new UserRepository();
 
@@ -48,7 +49,7 @@ export default class UserUseCase {
       const updates = { password: hashedPass };
       const response = await userRepository.findByIdAndUpdate(id, updates);
       if (response.message === 'UserUpdated') {
-        console.log('Password changed successfully');
+        logger.info('Password changed successfully');
         return { message: 'success' };
       } else {
         return { message: 'User Not Updated' };
@@ -155,7 +156,7 @@ export default class UserUseCase {
 
   userVerification = async (id: string, action: string, reason?: string) => {
     try {
-      console.log(id, action, reason);
+      logger.info({ targetUserId: id, action }, 'Verification decision');
       const user = await userRepository.findById(id);
       if (!user) {
         return { message: 'No User Found' };
@@ -166,7 +167,7 @@ export default class UserUseCase {
         updates.isVerified = 'true';
         const response = await userRepository.findByIdAndUpdate(id, updates);
         if (response.message === 'UserUpdated') {
-          console.log('User Verified Successfully');
+          logger.info('User Verified Successfully');
           const subject: string = 'Verification Request';
           const text: string =
             `Hello ${user.name},\n\n` +
@@ -183,7 +184,7 @@ export default class UserUseCase {
         updates.isVerified = 'rejected';
         const response = await userRepository.findByIdAndUpdate(id, updates);
         if (response.message === 'UserUpdated') {
-          console.log('User Verification Rejected');
+          logger.info('User Verification Rejected');
           const subject: string = 'Verification Request';
           const text: string =
             `Hello ${user.name},\n\n` +

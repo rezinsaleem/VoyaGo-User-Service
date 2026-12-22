@@ -1,4 +1,5 @@
 import RegisterUseCase from "../useCases/registerUseCase";
+import { logger } from '../observability/logger';
 
 const registerUseCase = new RegisterUseCase()
 
@@ -13,7 +14,7 @@ export default class RegisterController {
           const response = await registerUseCase.signupOtp(name, email);
           callback(null, response);
         } catch (error) {
-          console.error('Otp sending failed:', error);
+          logger.error('Otp sending failed:', error);
           callback(null, { error: (error as Error).message });
         }
     }
@@ -27,7 +28,7 @@ export default class RegisterController {
           const response = await registerUseCase.resendOtp(name, email);
           callback(null, response);
       } catch (error) {
-          console.error('Otp sending failed:', error);
+          logger.error('Otp sending failed:', error);
           callback(null, { error: (error as Error).message });
       }
   };
@@ -43,7 +44,7 @@ export default class RegisterController {
       const response = await registerUseCase.registerUser(name, email, password, phoneNumber, userImage, otp);
       callback(null, response);
     } catch (error) {
-      console.error('Signup failed:', error);
+      logger.error('Signup failed:', error);
       callback(null, { error: (error as Error).message });
     }
   };

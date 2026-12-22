@@ -12,6 +12,7 @@ import { UserInterface } from '../utilities/interface';
 import { comparePassword } from '../utilities/passwordCompare';
 import { sendOtp } from '../utilities/sendOtp';
 import { validatePassword } from '../utilities/validation';
+import { logger } from '../observability/logger';
 
 const userRepository = new UserRepository();
 
@@ -61,7 +62,7 @@ export default class LoginUseCase {
       }
       return sessionResponse(user);
     } catch (error) {
-      console.error('Google sign-in failed:', (error as Error).message);
+      logger.error('Google sign-in failed:', (error as Error).message);
       return { message: 'Google sign-in failed' };
     }
   };

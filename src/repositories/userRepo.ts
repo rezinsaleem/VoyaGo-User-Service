@@ -1,5 +1,6 @@
 import User from '../entities/user';
 import { RegisterUser, UpdateUserRequest, UserInterface } from '../utilities/interface';
+import { logger } from '../observability/logger';
 
 export default class UserRepository {
   
@@ -8,7 +9,7 @@ export default class UserRepository {
       const userData = await User.findOne({ email });
       return userData;
     } catch (error) {
-      console.error('Error in findByEmail:', (error as Error).message);
+      logger.error('Error in findByEmail:', (error as Error).message);
       return null;
     }
   };
@@ -24,10 +25,10 @@ export default class UserRepository {
 
     try {
       await newUser.save();
-      console.log('User saved into the database.');
+      logger.info('User saved into the database.');
       return { message: 'UserCreated' }; 
     } catch (error) {
-      console.error('Error saving user:', (error as Error).message);
+      logger.error('Error saving user:', (error as Error).message);
       return { message: (error as Error).message }; 
     }
   };
@@ -37,8 +38,8 @@ export default class UserRepository {
       const user = await User.findById(id)
       return user;
     } catch (error) {
-      console.error('Error finding User: ', (error as Error).message);
-      throw new Error('User search failed');
+      logger.error('Error finding User: ', (error as Error).message);
+      throw new Error('User search failed', { cause: error });
     }
   };
 
@@ -53,13 +54,13 @@ export default class UserRepository {
         { new: true, runValidators: true }
       );
       if (!updatedUser) {
-        console.log('User not found.');
+        logger.info('User not found.');
         return { message: 'User not found.' };
       }
-      console.log('User updated successfully.');
+      logger.info('User updated successfully.');
       return { message: 'UserUpdated' };
     } catch (error) {
-      console.error('Error updating user:', (error as Error).message);
+      logger.error('Error updating user:', (error as Error).message);
       return { message: (error as Error).message };
     }
   };
@@ -69,8 +70,8 @@ export default class UserRepository {
       const users = await User.find()
       return users;
     } catch (error) {
-      console.error('Error finding User: ', (error as Error).message);
-      throw new Error('User search failed');
+      logger.error('Error finding User: ', (error as Error).message);
+      throw new Error('User search failed', { cause: error });
     }
   }; 
 
@@ -79,8 +80,8 @@ export default class UserRepository {
       const user = await User.findById(id)
       return user;
     } catch (error) {
-      console.error('Error finding service: ', (error as Error).message);
-      throw new Error('Service search failed');
+      logger.error('Error finding service: ', (error as Error).message);
+      throw new Error('Service search failed', { cause: error });
     }
   };
 
@@ -89,8 +90,8 @@ export default class UserRepository {
       const users = await User.find({ _id: { $in: riderIds } });
       return users;
     } catch (error) {
-      console.error('Error finding User: ', (error as Error).message);
-      throw new Error('User search failed');
+      logger.error('Error finding User: ', (error as Error).message);
+      throw new Error('User search failed', { cause: error });
     }
   };
   
