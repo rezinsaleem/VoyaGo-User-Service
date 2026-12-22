@@ -1,24 +1,33 @@
-
-import { otpSetData } from "../services/redisClient";
-import generateOTP from "../services/generateOTP";
-import { sendMail } from "../services/sendMail";
+import { OtpPurpose, storeOtp } from '../services/redisClient';
+import generateOTP from '../services/generateOTP';
+import { sendMail } from '../services/sendMail';
 
 interface SendOtpParams {
-    email: string;
-    name: string;
+  email: string;
+  name: string;
+  purpose: OtpPurpose;
 }
 
-export const sendOtp = async ({ email, name }: SendOtpParams): Promise<string> => {
-    try {
-        const otp: string = generateOTP();
-        const subject: string = "OTP Verification";
-        const text: string = `Hello ${name},\n\nThank you for registering with VoyaGo!, your OTP is ${otp}\n\nHave a nice day!!!`;
-        await sendMail(email, subject, text);
-        await otpSetData(email, otp);
-        console.log("OTP sent:", otp); 
-        return 'success'
-    } catch (error) {
-        console.error("Error sending OTP:", error);
-        return "Failed to send OTP.";
-    }
+const content: Record<OtpPurpose, (name: string, otp: string) => { subject: string; text: string }> = {
+  signup: (name, otp) => ({
+    subject: 'Your VoyaGo verification code',
+    text: `Hello ${name},\n\nThank you for registering with VoyaGo! Your verification code is ${otp}.\nIt expires in 10 minutes.\n\nHave a nice day!`,
+  }),
+  reset: (name, otp) => ({
+    subject: 'Reset your VoyaGo password',
+    text: `Hello ${name},\n\nYour password reset code is ${otp}.\nIt expires in 10 minutes. If you did not ask to reset your password, you can ignore this email.`,
+  }),
+};
+
+export const sendOtp = async ({ email, name, purpose }: SendOtpParams): Promise<string> => {
+  try {
+    const otp = generateOTP();
+    await storeOtp(purpose, email, otp);
+    const { subject, text } = content[purpose](name, otp);
+    await sendMail(email, subject, text);
+    return 'success';
+  } catch (error) {
+    console.error('Error sending OTP:', (error as Error).message);
+    return 'Failed to send OTP.';
+  }
 };

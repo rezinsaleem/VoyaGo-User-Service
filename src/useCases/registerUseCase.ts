@@ -1,34 +1,30 @@
-import auth from "../middleware/auth";
-import UserRepository from "../repositories/userRepo";
-import bcrypt from "../services/bcrypt";
-import { getOtpByEmail } from "../services/redisClient";
-import { UserInterface } from "../utilities/interface";
-import { sendOtp } from "../utilities/sendOtp";
+import { issueUserTokens } from '../middleware/auth';
+import UserRepository from '../repositories/userRepo';
+import bcrypt from '../services/bcrypt';
+import { checkOtp, otpCheckMessage } from '../services/redisClient';
+import { UserInterface } from '../utilities/interface';
+import { sendOtp } from '../utilities/sendOtp';
+import { validateEmail, validatePassword } from '../utilities/validation';
 
 const userRepository = new UserRepository();
 
 export default class RegisterUseCase {
   signupOtp = async (name: string, email: string) => {
     try {
-      const user = (await userRepository.findByEmail(email)) as UserInterface;
-      if (user) {
+      const invalid = validateEmail(email);
+      if (invalid) return { message: invalid };
+      if (await userRepository.findByEmail(email)) {
         return { message: 'UserExist' };
       }
-      const response = await sendOtp({ email, name });
-      return { message: response };
+      return { message: await sendOtp({ email, name, purpose: 'signup' }) };
     } catch (error) {
       return { message: (error as Error).message };
     }
   };
 
   resendOtp = async (name: string, email: string) => {
-    try {
-      console.log("Inside resendOtp UseCase with:", { name, email });
-      const response = await sendOtp({email, name}) 
-      return {message: response}
-    } catch (error) {
-      return { message: (error as Error).message };
-    }
+    // Same rules as the first request: a fresh code replaces the old one.
+    return this.signupOtp(name, email);
   };
 
   registerUser = async (
@@ -37,58 +33,52 @@ export default class RegisterUseCase {
     password: string,
     phoneNumber: string,
     userImage: string,
-    otp: string
+    otp: string,
   ) => {
     try {
-      const storedOtp = await getOtpByEmail(email);
-      if (storedOtp === null || storedOtp.toString() !== otp.toString()) {
-        console.log("OTP does not match or is not found.");
-        return { message: 'OTP does not match or is not found.' };
+      const invalid = validateEmail(email) ?? validatePassword(password);
+      if (invalid) return { message: invalid };
+      if (!name?.trim()) return { message: 'Name is required' };
+
+      const check = await checkOtp('signup', email, otp);
+      if (check !== 'valid') {
+        return { message: otpCheckMessage[check] };
       }
-  
-      console.log("Received phoneNumber:", phoneNumber);
-  
-      const existingUser = (await userRepository.findByEmail(email)) as UserInterface;
-      if (existingUser) {
+
+      if (await userRepository.findByEmail(email)) {
         return { message: 'UserExist' };
       }
-  
+
       const hashedPassword = await bcrypt.securePassword(password);
-  
-      const newUserData = {
-        name,
+      const response = await userRepository.saveUser({
+        name: name.trim(),
         email,
-        phoneNumber: phoneNumber,
+        phoneNumber,
         password: hashedPassword,
         userImage,
-      };
-  
-      const response = await userRepository.saveUser(newUserData);
-      
-      if (response.message === 'UserCreated') {
-        const newUser = (await userRepository.findByEmail(email)) as UserInterface;
-        const token = await auth.createToken(newUser._id.toString(),'user', '15m');
-        const refreshToken = await auth.createToken(newUser._id.toString(),'user', '7d');
-  
-        return {
-          message: 'Success',
-          name: newUser.name,
-          token,
-          _id: newUser._id,
-          refreshToken,
-          image: newUser.userImage,
-          email: newUser.email,
-          phoneNumber: newUser.phoneNumber,
-          isVerified: newUser.isVerified
-        };
-      } else {
-        console.error("Error saving user:", response);
+      });
+
+      if (response.message !== 'UserCreated') {
+        console.error('Error saving user:', response.message);
         return { message: 'UserNotCreated' };
       }
+
+      const newUser = (await userRepository.findByEmail(email)) as UserInterface;
+      const { token, refreshToken } = issueUserTokens(newUser._id.toString());
+      return {
+        message: 'Success',
+        name: newUser.name,
+        token,
+        _id: newUser._id,
+        refreshToken,
+        image: newUser.userImage,
+        email: newUser.email,
+        phoneNumber: newUser.phoneNumber,
+        isVerified: newUser.isVerified,
+      };
     } catch (error) {
-      console.error("Error in registerUser:", error);
+      console.error('Error in registerUser:', (error as Error).message);
       return { message: (error as Error).message };
     }
   };
-  
 }

@@ -21,12 +21,12 @@ export default class LoginController {
   };
 
   googleLoginUser = async (
-    call: { request: { email: string; } },
+    call: { request: { credential: string } },
     callback: (error: any, response: any) => void
   ) => {
-    const { email } = call.request;
+    const { credential } = call.request;
     try {
-      const response = await loginUseCase.googleLoginUser(email);
+      const response = await loginUseCase.googleLoginUser(credential);
       callback(null, response);
     } catch (error) {
       console.error('Login failed:', error);
@@ -67,13 +67,14 @@ export default class LoginController {
       request: {
         email: string;
         password: string;
+        resetToken: string;
       };
     },
     callback: (error: any, response: any) => void
   ) => {
     try {
-      const { email, password } = call.request;
-      const response = await loginUseCase.updatePassword(email, password);
+      const { email, password, resetToken } = call.request;
+      const response = await loginUseCase.updatePassword(email, password, resetToken);
       callback(null, response);
     } catch (error) {
       console.error('Error fetching services:', error);

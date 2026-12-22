@@ -22,13 +22,9 @@ export default class RegisterController {
       call: { request: { name: string; email: string; } },
       callback: (error: any, response: any) => void
   ) => {
-      console.log("Entering resendOtp method in UserService");
-      console.log("Received request:", call.request);
       const { name, email } = call.request;
       try {
-          console.log('Attempting to resend OTP for:', { name, email });
           const response = await registerUseCase.resendOtp(name, email);
-          console.log('OTP resend response:', response);
           callback(null, response);
       } catch (error) {
           console.error('Otp sending failed:', error);
@@ -41,7 +37,6 @@ export default class RegisterController {
     call: { request: {name: string, email: string; phoneNumber: string, password: string, userImage: string ,otp: string} },
     callback: (error: any, response: any) => void
   ) => {
-    console.log(call.request)
     const { name, email, password, phoneNumber, userImage, otp} = call.request;
     
     try {

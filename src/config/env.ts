@@ -12,6 +12,9 @@ const schema = z.object({
   MONGO_URI: z.string().min(1).default('mongodb://localhost:27017/VoyaGo-User'),
   REDIS_URL: z.string().min(1).default('redis://localhost:6379'),
   JWT_ACCESS_SECRET: secret,
+  JWT_REFRESH_SECRET: secret,
+  // Google OAuth client id; required only for "Sign in with Google"
+  GOOGLE_CLIENT_ID: optional,
   ADMIN_EMAIL: z.string().email(),
   ADMIN_PASSWORD: z.string().min(8, 'must be at least 8 characters'),
   SMTP_USER: optional,
