@@ -28,7 +28,11 @@ function sign(claims: TokenClaims, secret: string, expiresIn: '15m' | '7d' | '8h
 
 export function issueUserTokens(userId: string): { token: string; refreshToken: string } {
   return {
-    token: sign({ id: userId, role: 'user', typ: 'access' }, env.JWT_ACCESS_SECRET, USER_ACCESS_TTL),
+    token: sign(
+      { id: userId, role: 'user', typ: 'access' },
+      env.JWT_ACCESS_SECRET,
+      USER_ACCESS_TTL,
+    ),
     refreshToken: sign(
       { id: userId, role: 'user', typ: 'refresh' },
       env.JWT_REFRESH_SECRET,
@@ -38,5 +42,9 @@ export function issueUserTokens(userId: string): { token: string; refreshToken: 
 }
 
 export function issueAdminToken(adminId: string): string {
-  return sign({ id: adminId, role: 'admin', typ: 'access' }, env.JWT_ACCESS_SECRET, ADMIN_ACCESS_TTL);
+  return sign(
+    { id: adminId, role: 'admin', typ: 'access' },
+    env.JWT_ACCESS_SECRET,
+    ADMIN_ACCESS_TTL,
+  );
 }

@@ -38,7 +38,7 @@ const UserSchema: Schema = new Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 const userModel = mongoose.model<UserInterface>('Users', UserSchema);

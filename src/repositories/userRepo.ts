@@ -3,7 +3,6 @@ import { RegisterUser, UpdateUserRequest, UserInterface } from '../utilities/int
 import { logger } from '../observability/logger';
 
 export default class UserRepository {
-  
   findByEmail = async (email: string): Promise<UserInterface | null> => {
     try {
       const userData = await User.findOne({ email });
@@ -26,16 +25,16 @@ export default class UserRepository {
     try {
       await newUser.save();
       logger.info('User saved into the database.');
-      return { message: 'UserCreated' }; 
+      return { message: 'UserCreated' };
     } catch (error) {
       logger.error('Error saving user:', (error as Error).message);
-      return { message: (error as Error).message }; 
+      return { message: (error as Error).message };
     }
   };
 
   findById = async (id: string) => {
     try {
-      const user = await User.findById(id)
+      const user = await User.findById(id);
       return user;
     } catch (error) {
       logger.error('Error finding User: ', (error as Error).message);
@@ -45,14 +44,13 @@ export default class UserRepository {
 
   findByIdAndUpdate = async (
     id: string,
-    updates: Partial<UpdateUserRequest> ,
+    updates: Partial<UpdateUserRequest>,
   ): Promise<{ message: string }> => {
     try {
-      const updatedUser = await User.findByIdAndUpdate(
-        id,
-        updates,
-        { new: true, runValidators: true }
-      );
+      const updatedUser = await User.findByIdAndUpdate(id, updates, {
+        new: true,
+        runValidators: true,
+      });
       if (!updatedUser) {
         logger.info('User not found.');
         return { message: 'User not found.' };
@@ -67,17 +65,17 @@ export default class UserRepository {
 
   findAll = async () => {
     try {
-      const users = await User.find()
+      const users = await User.find();
       return users;
     } catch (error) {
       logger.error('Error finding User: ', (error as Error).message);
       throw new Error('User search failed', { cause: error });
     }
-  }; 
+  };
 
   find = async (id: string) => {
     try {
-      const user = await User.findById(id)
+      const user = await User.findById(id);
       return user;
     } catch (error) {
       logger.error('Error finding service: ', (error as Error).message);
@@ -94,5 +92,4 @@ export default class UserRepository {
       throw new Error('User search failed', { cause: error });
     }
   };
-  
 }

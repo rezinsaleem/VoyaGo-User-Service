@@ -29,7 +29,10 @@ const register = new RegisterUseCase();
 const redis = createClient({ url: process.env.REDIS_URL });
 
 const lastOtp = (email: string) =>
-  mailbox.filter((m) => m.to === email).at(-1)?.text.match(/code is (\d{4})/)?.[1];
+  mailbox
+    .filter((m) => m.to === email)
+    .at(-1)
+    ?.text.match(/code is (\d{4})/)?.[1];
 
 async function signUp(email: string, password = 'first-password-1') {
   await register.signupOtp('Alice', email);
@@ -110,7 +113,10 @@ describe('sign-up and login', () => {
     const res = await signUp('alice@x.io');
     expect(res.message).toBe('Success');
     const access = jwt.verify(res.token!, process.env.JWT_ACCESS_SECRET!) as jwt.JwtPayload;
-    const refresh = jwt.verify(res.refreshToken!, process.env.JWT_REFRESH_SECRET!) as jwt.JwtPayload;
+    const refresh = jwt.verify(
+      res.refreshToken!,
+      process.env.JWT_REFRESH_SECRET!,
+    ) as jwt.JwtPayload;
     expect(access).toMatchObject({ id: String(res._id), role: 'user', typ: 'access' });
     expect(refresh).toMatchObject({ typ: 'refresh' });
     // The password is stored hashed.
@@ -120,17 +126,22 @@ describe('sign-up and login', () => {
 
   it('refuses a wrong OTP and an already registered email', async () => {
     await register.signupOtp('Alice', 'alice@x.io');
-    expect((await register.registerUser('Alice', 'alice@x.io', 'first-password-1', '1', '', '0000')).message).toBe(
-      'OTP does not match.',
-    );
+    expect(
+      (await register.registerUser('Alice', 'alice@x.io', 'first-password-1', '1', '', '0000'))
+        .message,
+    ).toBe('OTP does not match.');
     expect((await signUp('alice@x.io')).message).toBe('Success');
     expect((await register.signupOtp('Alice', 'alice@x.io')).message).toBe('UserExist');
   });
 
   it('gives the same answer for an unknown email and a wrong password', async () => {
     await signUp('alice@x.io');
-    expect(await login.loginUser('nobody@x.io', 'first-password-1')).toEqual({ message: 'InvalidCredentials' });
-    expect(await login.loginUser('alice@x.io', 'wrong-password')).toEqual({ message: 'InvalidCredentials' });
+    expect(await login.loginUser('nobody@x.io', 'first-password-1')).toEqual({
+      message: 'InvalidCredentials',
+    });
+    expect(await login.loginUser('alice@x.io', 'wrong-password')).toEqual({
+      message: 'InvalidCredentials',
+    });
     expect((await login.loginUser('alice@x.io', 'first-password-1')).message).toBe('Success');
   });
 
@@ -149,20 +160,26 @@ describe('password reset', () => {
     const verified = await login.otpVerify('alice@x.io', lastOtp('alice@x.io')!);
     expect(verified.message).toBe('success');
 
-    expect(await login.updatePassword('alice@x.io', 'second-password-2', verified.resetToken!)).toEqual({
+    expect(
+      await login.updatePassword('alice@x.io', 'second-password-2', verified.resetToken!),
+    ).toEqual({
       message: 'success',
     });
-    expect((await login.loginUser('alice@x.io', 'first-password-1')).message).toBe('InvalidCredentials');
+    expect((await login.loginUser('alice@x.io', 'first-password-1')).message).toBe(
+      'InvalidCredentials',
+    );
     expect((await login.loginUser('alice@x.io', 'second-password-2')).message).toBe('Success');
     // The reset token was single use.
-    expect((await login.updatePassword('alice@x.io', 'third-password-3', verified.resetToken!)).message).toMatch(
-      /expired/,
-    );
+    expect(
+      (await login.updatePassword('alice@x.io', 'third-password-3', verified.resetToken!)).message,
+    ).toMatch(/expired/);
   });
 
   it('cannot set a password without a verified OTP', async () => {
     await signUp('alice@x.io');
-    expect((await login.updatePassword('alice@x.io', 'hijacked-password', '')).message).toMatch(/expired/);
+    expect((await login.updatePassword('alice@x.io', 'hijacked-password', '')).message).toMatch(
+      /expired/,
+    );
     expect((await login.loginUser('alice@x.io', 'first-password-1')).message).toBe('Success');
   });
 

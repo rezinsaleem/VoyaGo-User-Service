@@ -3,7 +3,7 @@ import { logger } from '../observability/logger';
 
 export const comparePassword = async (
   plainPassword: string,
-  hashedPassword: string
+  hashedPassword: string,
 ): Promise<boolean> => {
   try {
     const isMatch = await bcryptjs.compare(plainPassword, hashedPassword);

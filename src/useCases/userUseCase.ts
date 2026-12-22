@@ -9,8 +9,6 @@ import { logger } from '../observability/logger';
 const userRepository = new UserRepository();
 
 export default class UserUseCase {
-
-
   updateUser = async (id: string, updates: Partial<UpdateUserRequest>) => {
     try {
       const user = (await userRepository.findById(id)) as UserInterface;
@@ -18,7 +16,12 @@ export default class UserUseCase {
         const response = await userRepository.findByIdAndUpdate(id, updates);
         if (response.message === 'UserUpdated') {
           const user = (await userRepository.findById(id)) as UserInterface;
-          return { message: 'success', name: user.name, phoneNumber: user.phoneNumber, userImage: user.userImage};
+          return {
+            message: 'success',
+            name: user.name,
+            phoneNumber: user.phoneNumber,
+            userImage: user.userImage,
+          };
         } else {
           return { message: 'User Not Updated' };
         }
@@ -29,11 +32,7 @@ export default class UserUseCase {
     }
   };
 
-  changePassword = async (
-    id: string,
-    currentPassword: string,
-    newPassword: string
-  ) => {
+  changePassword = async (id: string, currentPassword: string, newPassword: string) => {
     try {
       const invalid = validatePassword(newPassword);
       if (invalid) return { message: invalid };
@@ -217,5 +216,4 @@ export default class UserUseCase {
       return { message: (error as Error).message };
     }
   };
-
 }

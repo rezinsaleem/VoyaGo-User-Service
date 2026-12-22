@@ -1,15 +1,12 @@
-import LoginUseCase from '../useCases/loginUseCase'
+import LoginUseCase from '../useCases/loginUseCase';
 import { logger } from '../observability/logger';
-
-
 
 const loginUseCase = new LoginUseCase();
 
 export default class LoginController {
-  
   loginUser = async (
     call: { request: { email: string; password: string } },
-    callback: (error: any, response: any) => void
+    callback: (error: any, response: any) => void,
   ) => {
     const { email, password } = call.request;
     try {
@@ -23,7 +20,7 @@ export default class LoginController {
 
   googleLoginUser = async (
     call: { request: { credential: string } },
-    callback: (error: any, response: any) => void
+    callback: (error: any, response: any) => void,
   ) => {
     const { credential } = call.request;
     try {
@@ -37,7 +34,7 @@ export default class LoginController {
 
   forgotPassOtp = async (
     call: { request: { email: string } },
-    callback: (error: any, response: any) => void
+    callback: (error: any, response: any) => void,
   ) => {
     const { email } = call.request;
     try {
@@ -51,7 +48,7 @@ export default class LoginController {
 
   otpVerify = async (
     call: { request: { email: string; otp: string } },
-    callback: (error: any, response: any) => void
+    callback: (error: any, response: any) => void,
   ) => {
     const { email, otp } = call.request;
     try {
@@ -71,7 +68,7 @@ export default class LoginController {
         resetToken: string;
       };
     },
-    callback: (error: any, response: any) => void
+    callback: (error: any, response: any) => void,
   ) => {
     try {
       const { email, password, resetToken } = call.request;
@@ -82,5 +79,4 @@ export default class LoginController {
       callback(null, { error: (error as Error).message });
     }
   };
-
 }

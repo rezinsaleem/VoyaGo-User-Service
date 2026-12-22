@@ -1,19 +1,15 @@
-
-import UserUseCase from "../useCases/userUseCase";
-import { UpdateUserRequest } from "../utilities/interface";
+import UserUseCase from '../useCases/userUseCase';
+import { UpdateUserRequest } from '../utilities/interface';
 import { logger } from '../observability/logger';
 
-
-const userUseCase = new UserUseCase()
+const userUseCase = new UserUseCase();
 
 export default class UserController {
-  
-
   updateUser = async (
     call: {
       request: UpdateUserRequest;
     },
-    callback: (error: any, response: any) => void
+    callback: (error: any, response: any) => void,
   ) => {
     const { id, name, phoneNumber, userImage } = call.request;
     const updates: Partial<UpdateUserRequest> = {};
@@ -24,7 +20,7 @@ export default class UserController {
       updates.phoneNumber = phoneNumber;
     }
     if (userImage) {
-      updates.userImage = userImage; 
+      updates.userImage = userImage;
     }
     try {
       const response = await userUseCase.updateUser(id, updates);
@@ -43,7 +39,7 @@ export default class UserController {
         newPassword: string;
       };
     },
-    callback: (error: any, response: any) => void
+    callback: (error: any, response: any) => void,
   ) => {
     try {
       const { id, currentPassword, newPassword } = call.request;
@@ -55,10 +51,7 @@ export default class UserController {
     }
   };
 
-  getUsers = async (
-    call: any,
-    callback: (error: any, response: any) => void
-  ) => {
+  getUsers = async (call: any, callback: (error: any, response: any) => void) => {
     try {
       const users = await userUseCase.getUsers();
       callback(null, users);
@@ -68,14 +61,14 @@ export default class UserController {
     }
   };
 
-  blockUser  = async (
+  blockUser = async (
     call: {
       request: {
         id: string;
         accountStatus: string;
       };
     },
-    callback: (error: any, response: any) => void
+    callback: (error: any, response: any) => void,
   ) => {
     try {
       const { id, accountStatus } = call.request;
@@ -93,7 +86,7 @@ export default class UserController {
         id: string;
       };
     },
-    callback: (error: any, response: any) => void
+    callback: (error: any, response: any) => void,
   ) => {
     try {
       const { id } = call.request;
@@ -109,11 +102,11 @@ export default class UserController {
     call: {
       request: any;
     },
-    callback: (error: any, response: any) => void
+    callback: (error: any, response: any) => void,
   ) => {
     const { id, govIdType, govIdNumber, verifyDocument } = call.request;
     const updates = {
-      isVerified:'pending',
+      isVerified: 'pending',
       verificationDetails: {
         govIdType,
         govIdNumber,
@@ -135,7 +128,7 @@ export default class UserController {
         id: string;
       };
     },
-    callback: (error: any, response: any) => void
+    callback: (error: any, response: any) => void,
   ) => {
     try {
       const { id } = call.request;
@@ -147,7 +140,7 @@ export default class UserController {
     }
   };
 
-  userVerification  = async (
+  userVerification = async (
     call: {
       request: {
         id: string;
@@ -155,11 +148,11 @@ export default class UserController {
         reason?: string;
       };
     },
-    callback: (error: any, response: any) => void
+    callback: (error: any, response: any) => void,
   ) => {
     try {
       const { id, action, reason } = call.request;
-      const response = await userUseCase.userVerification(id, action, reason?reason:'');
+      const response = await userUseCase.userVerification(id, action, reason ? reason : '');
       callback(null, response);
     } catch (error) {
       logger.error('Error fetching services:', error);
@@ -173,7 +166,7 @@ export default class UserController {
         riderIds: string[];
       };
     },
-    callback: (error: any, response: any) => void
+    callback: (error: any, response: any) => void,
   ) => {
     try {
       const riderIds = call.request.riderIds;
@@ -184,5 +177,4 @@ export default class UserController {
       callback(null, { error: (error as Error).message });
     }
   };
-
 }

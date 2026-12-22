@@ -51,7 +51,11 @@ export const storeOtp = async (purpose: OtpPurpose, email: string, otp: string):
  * Checks an OTP. A correct code is deleted so it can't be reused; each wrong guess
  * counts against MAX_OTP_ATTEMPTS, after which the code is discarded.
  */
-export const checkOtp = async (purpose: OtpPurpose, email: string, otp: string): Promise<OtpCheck> => {
+export const checkOtp = async (
+  purpose: OtpPurpose,
+  email: string,
+  otp: string,
+): Promise<OtpCheck> => {
   const key = otpKey(purpose, email);
   const data = await client.hGetAll(key);
   if (!data.otp) return 'expired';

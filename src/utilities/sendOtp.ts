@@ -9,7 +9,10 @@ interface SendOtpParams {
   purpose: OtpPurpose;
 }
 
-const content: Record<OtpPurpose, (name: string, otp: string) => { subject: string; text: string }> = {
+const content: Record<
+  OtpPurpose,
+  (name: string, otp: string) => { subject: string; text: string }
+> = {
   signup: (name, otp) => ({
     subject: 'Your VoyaGo verification code',
     text: `Hello ${name},\n\nThank you for registering with VoyaGo! Your verification code is ${otp}.\nIt expires in 10 minutes.\n\nHave a nice day!`,

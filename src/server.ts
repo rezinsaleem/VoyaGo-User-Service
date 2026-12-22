@@ -37,30 +37,33 @@ if (!serviceDef) {
 
 const server = new grpc.Server();
 
-server.addService(serviceDef, instrument({
-  SignupOtp: registerController.signupOtp,
-  ResendOtp: registerController.resendOtp,
-  RegisterUser: registerController.registerUser,
-  IsBlocked: userController.isBlocked,
+server.addService(
+  serviceDef,
+  instrument({
+    SignupOtp: registerController.signupOtp,
+    ResendOtp: registerController.resendOtp,
+    RegisterUser: registerController.registerUser,
+    IsBlocked: userController.isBlocked,
 
-  LoginUser: loginController.loginUser,
-  GoogleLoginUser: loginController.googleLoginUser,
-  ForgotPassOtp: loginController.forgotPassOtp,
-  OtpVerify: loginController.otpVerify,
-  UpdatePassword: loginController.updatePassword,
+    LoginUser: loginController.loginUser,
+    GoogleLoginUser: loginController.googleLoginUser,
+    ForgotPassOtp: loginController.forgotPassOtp,
+    OtpVerify: loginController.otpVerify,
+    UpdatePassword: loginController.updatePassword,
 
-  UpdateUser: userController.updateUser,
-  ChangePassword: userController.changePassword,
+    UpdateUser: userController.updateUser,
+    ChangePassword: userController.changePassword,
 
-  AdminLogin: adminController.adminLogin,
-  GetUsers: userController.getUsers,
-  GetUser: userController.getUser,
-  BlockUser: userController.blockUser,
-  VerifyUser: userController.verifyUser,
-  UserVerification: userController.userVerification,
+    AdminLogin: adminController.adminLogin,
+    GetUsers: userController.getUsers,
+    GetUser: userController.getUser,
+    BlockUser: userController.blockUser,
+    VerifyUser: userController.verifyUser,
+    UserVerification: userController.userVerification,
 
-  GetUsersByRides: userController.getUsersByRides,
-}));
+    GetUsersByRides: userController.getUsersByRides,
+  }),
+);
 
 async function start(): Promise<void> {
   await connectDB();

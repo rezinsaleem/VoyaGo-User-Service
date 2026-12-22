@@ -7,7 +7,7 @@ import { logger } from '../observability/logger';
 export default class AdminController {
   adminLogin = async (
     call: { request: { email: string; password: string } },
-    callback: (error: any, response: any) => void
+    callback: (error: any, response: any) => void,
   ) => {
     try {
       const { email, password } = call.request;
