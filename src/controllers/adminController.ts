@@ -1,6 +1,7 @@
 import { ObjectId } from 'mongodb';
-import auth from '../middleware/auth';
+import { issueAdminToken } from '../middleware/auth';
 import { env } from '../config/env';
+import { safeEqual } from '../utilities/safeEqual';
 
 export default class AdminController {
   adminLogin = async (
@@ -9,22 +10,21 @@ export default class AdminController {
   ) => {
     try {
       const { email, password } = call.request;
-      console.log(call.request);
-      const adminEmail = env.ADMIN_EMAIL;
-      const adminPassword = env.ADMIN_PASSWORD;
-      if (email === adminEmail && password === adminPassword) {
-        const token = await auth.createToken(new ObjectId(), 'admin','3d');
+      // Evaluate both comparisons (constant time) so timing reveals nothing about which failed.
+      const emailOk = safeEqual(String(email ?? '').toLowerCase(), env.ADMIN_EMAIL.toLowerCase());
+      const passwordOk = safeEqual(String(password ?? ''), env.ADMIN_PASSWORD);
+      if (emailOk && passwordOk) {
         callback(null, {
           message: 'Success',
-          name: adminEmail,
-          token,
+          name: env.ADMIN_EMAIL,
+          token: issueAdminToken(new ObjectId().toString()),
         });
       } else {
         callback(null, { message: 'Invalid Credentials' });
       }
     } catch (error) {
-      console.error(error);
-      callback(null, { error: 'Something went wrong' });
+      console.error('Admin login failed:', (error as Error).message);
+      callback(null, { message: 'Something went wrong' });
     }
   };
 }

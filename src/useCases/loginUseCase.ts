@@ -1,130 +1,121 @@
-import auth from '../middleware/auth';
+import { issueUserTokens } from '../middleware/auth';
 import UserRepository from '../repositories/userRepo';
 import bcrypt from '../services/bcrypt';
-import { getOtpByEmail } from '../services/redisClient';
+import { verifyGoogleCredential } from '../services/googleAuth';
+import {
+  checkOtp,
+  consumeResetToken,
+  issueResetToken,
+  otpCheckMessage,
+} from '../services/redisClient';
 import { UserInterface } from '../utilities/interface';
 import { comparePassword } from '../utilities/passwordCompare';
 import { sendOtp } from '../utilities/sendOtp';
+import { validatePassword } from '../utilities/validation';
 
 const userRepository = new UserRepository();
 
+function sessionResponse(user: UserInterface) {
+  const { token, refreshToken } = issueUserTokens(user._id.toString());
+  return {
+    message: 'Success',
+    name: user.name,
+    token,
+    _id: user._id,
+    refreshToken,
+    image: user.userImage,
+    email: user.email,
+    phoneNumber: user.phoneNumber,
+    isVerified: user.isVerified,
+  };
+}
+
 export default class LoginUseCase {
-  
   loginUser = async (email: string, password: string) => {
     try {
-      const user = (await userRepository.findByEmail(email)) as UserInterface;
-      if (!user) {
-        return { message: 'UserNotFound' };
-      }
-      const isMatch = await comparePassword(password, user.password);
-      if (!isMatch) {
-        return { message: 'passwordNotMatched' };
+      const user = (await userRepository.findByEmail(email)) as UserInterface | null;
+      // Same answer for unknown email and wrong password, so the endpoint can't be
+      // used to discover which emails are registered.
+      if (!user || !(await comparePassword(password, user.password))) {
+        return { message: 'InvalidCredentials' };
       }
       if (user.accountStatus === 'Blocked') {
         return { message: 'blocked' };
       }
-      const token = await auth.createToken(user._id.toString(), 'user', '15m');
-      const refreshToken = await auth.createToken(user._id.toString(),'user', '7d');
-      return {
-        message: 'Success',
-        name: user.name,
-        token,
-        _id: user._id,
-        refreshToken,
-        image: user.userImage,
-        email: user.email,
-        phoneNumber: user.phoneNumber,
-        isVerified: user.isVerified
-      };
+      return sessionResponse(user);
     } catch (error) {
       return { message: (error as Error).message };
     }
   };
 
-  googleLoginUser = async (email: string) => {
+  googleLoginUser = async (credential: string) => {
     try {
-      const user = (await userRepository.findByEmail(email)) as UserInterface;
+      if (!credential) return { message: 'Google credential is required' };
+      const email = await verifyGoogleCredential(credential);
+      const user = (await userRepository.findByEmail(email)) as UserInterface | null;
       if (!user) {
         return { message: 'UserNotFound' };
       }
       if (user.accountStatus === 'Blocked') {
         return { message: 'blocked' };
       }
-      const token = await auth.createToken(user._id.toString(),'user', '15m');
-      const refreshToken = await auth.createToken(user._id.toString(),'user', '7d');
-      return {
-        message: 'Success',
-        name: user.name,
-        token,
-        _id: user._id,
-        refreshToken,
-        image: user.userImage,
-        email: user.email,
-        phoneNumber: user.phoneNumber,
-        isVerified: user.isVerified
-      };
+      return sessionResponse(user);
     } catch (error) {
-      return { message: (error as Error).message };
+      console.error('Google sign-in failed:', (error as Error).message);
+      return { message: 'Google sign-in failed' };
     }
   };
 
-  forgotPassOtp = async ( email: string) => {
+  forgotPassOtp = async (email: string) => {
     try {
-      const user = (await userRepository.findByEmail(email)) as UserInterface;
-      const name = user.name
+      const user = (await userRepository.findByEmail(email)) as UserInterface | null;
       if (user) {
-        const response = await sendOtp({email, name}) 
-        return {message: response}
+        const result = await sendOtp({ email, name: user.name, purpose: 'reset' });
+        if (result !== 'success') return { message: result };
       }
-      return {message: 'User Does not Exist'}
+      // Respond the same whether or not the account exists (no email enumeration).
+      return { message: 'success' };
     } catch (error) {
       return { message: (error as Error).message };
     }
   };
 
-  otpVerify = async ( email: string, otp: string) => {
+  /** Verifies the reset OTP and hands back a short-lived token for updatePassword. */
+  otpVerify = async (email: string, otp: string) => {
     try {
-      const storedOtp = await getOtpByEmail(email)
-      console.log(storedOtp,'stored')
-      console.log(otp,'otp')
-      console.log(email,'email')
-      if(storedOtp === null || storedOtp.toString() !== otp.toString()) {
-        console.log("OTP does not match or is not found.")
-        return {message: 'OTP does not match or is not found.'}
+      const check = await checkOtp('reset', email, otp);
+      if (check !== 'valid') {
+        return { message: otpCheckMessage[check] };
       }
-      const user = (await userRepository.findByEmail(email)) as UserInterface;
-      if (user) {
-        return { message: 'success' };
-      } else {
-        return {message: 'User does Not Exist'}
-      }
+      const resetToken = await issueResetToken(email);
+      return { message: 'success', resetToken };
     } catch (error) {
       return { message: (error as Error).message };
     }
   };
 
-  updatePassword  = async (
-    email:string,
-    password: string
-  ) => {
+  updatePassword = async (email: string, password: string, resetToken: string) => {
     try {
+      const invalid = validatePassword(password);
+      if (invalid) return { message: invalid };
+
+      if (!(await consumeResetToken(email, resetToken))) {
+        return { message: 'Reset link has expired. Please verify your OTP again.' };
+      }
+
       const user = await userRepository.findByEmail(email);
       if (!user) {
         return { message: 'No User Found' };
       }
-      const id = user?._id.toString()
       const hashedPass = await bcrypt.securePassword(password);
-      const updates = { password: hashedPass };
-      const response = await userRepository.findByIdAndUpdate(id, updates);
-      if (response.message === 'UserUpdated') {
-        console.log('Password changed successfully');
-        return { message: 'success' };
-      } else {
-        return { message: 'User Not Updated' };
-      }
+      const response = await userRepository.findByIdAndUpdate(user._id.toString(), {
+        password: hashedPass,
+      });
+      return response.message === 'UserUpdated'
+        ? { message: 'success' }
+        : { message: 'User Not Updated' };
     } catch (error) {
       return { message: (error as Error).message };
     }
-  }
-
+  };
 }

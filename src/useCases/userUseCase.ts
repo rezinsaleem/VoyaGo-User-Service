@@ -3,6 +3,7 @@ import bcrypt from '../services/bcrypt';
 import { sendMail } from '../services/sendMail';
 import { UpdateUserRequest, UserInterface, VerifyUserRequest } from '../utilities/interface';
 import { comparePassword } from '../utilities/passwordCompare';
+import { validatePassword } from '../utilities/validation';
 
 const userRepository = new UserRepository();
 
@@ -33,6 +34,8 @@ export default class UserUseCase {
     newPassword: string
   ) => {
     try {
+      const invalid = validatePassword(newPassword);
+      if (invalid) return { message: invalid };
       const user = await userRepository.findById(id);
       if (!user) {
         return { message: 'No User Found' };
