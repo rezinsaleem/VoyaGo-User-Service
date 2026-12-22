@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { ObjectId } from 'mongodb';
+import { env } from '../config/env';
 
 
 export default {
@@ -9,7 +10,7 @@ export default {
     expire: string
   ): Promise<string> => {
     try {
-      const jwtSecretKey: string = process.env.USER_SECRET_KEY || 'Rezin';
+      const jwtSecretKey: string = env.JWT_ACCESS_SECRET;
       const payload = {
         clientId: clientId,
         role: role,

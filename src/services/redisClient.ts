@@ -1,10 +1,8 @@
 import { createClient } from 'redis';
-import dotenv from 'dotenv';
-
-dotenv.config();
+import { env } from '../config/env';
 
 const client = createClient({
-  url: process.env.REDIS_URL,
+  url: env.REDIS_URL,
 });
 
 
@@ -13,13 +11,15 @@ client.on('error', (err: any) => {
 });
 
 
-client.connect()
-  .then(() => {
-    console.log('Connected to Redis');
-  })
-  .catch((err) => {
-    console.error('Error connecting to Redis', err);
-  });
+/** Called once at startup; rejects (so startup fails fast) if Redis is unreachable. */
+export const connectRedis = async (): Promise<void> => {
+  await client.connect();
+  console.log('Connected to Redis');
+};
+
+export const disconnectRedis = async (): Promise<void> => {
+  if (client.isOpen) await client.quit();
+};
 
 
 export const otpSetData = async (email: string, otp: string): Promise<void> => {
